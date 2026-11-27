@@ -1,5 +1,5 @@
 import { Brand, DocsLink } from "./chrome";
-import { AdminLayout } from "./AdminLayout";
+import { AdminLayout, LoadFailure } from "./AdminLayout";
 import { TenantDashboard } from "./Dashboards";
 import { workspaceModules } from "./modules";
 import type { ModuleKey } from "./modules";
@@ -14,6 +14,7 @@ export type WorkspaceTab = "dashboard" | ModuleKey;
 export function TenantWorkspace({
   view,
   error,
+  loadError,
   loading,
   busy,
   pendingModule,
@@ -25,6 +26,7 @@ export function TenantWorkspace({
 }: {
   view: View | null;
   error: string;
+  loadError: string;
   loading: boolean;
   busy: boolean;
   pendingModule: WorkspaceTab | null;
@@ -48,7 +50,7 @@ export function TenantWorkspace({
           active={key === current}
           busy={loading || busy}
         >
-          {pendingModule ? (
+          {pendingModule ? loading && (
             <p className="tenant-loading" role="status">
               Loading {label.toLowerCase()}…
             </p>
@@ -56,7 +58,7 @@ export function TenantWorkspace({
             <Projects
               view={view}
               change={change}
-              busy={busy || loading}
+              busy={busy || loading || Boolean(loadError)}
               go={go}
             />
           ) : (
@@ -64,7 +66,7 @@ export function TenantWorkspace({
               module={key}
               view={view}
               change={change}
-              busy={busy || loading}
+              busy={busy || loading || Boolean(loadError)}
               go={go}
             />
           )}
@@ -72,35 +74,33 @@ export function TenantWorkspace({
       ))}
     </>
   );
-  const lockedModules = view && (
-    <>
-      {locked.length > 0 && (
-        <details className="tenant-locked">
-          <summary>
-            Modules unavailable on {view.me.planName} ({locked.length})
-          </summary>
-          <ul>
-            {locked.map(({ key, label }) => (
-              <li key={key}>{label}</li>
-            ))}
-          </ul>
-        </details>
-      )}
-    </>
+  const lockedModules = view && locked.length > 0 && (
+    <details className="tenant-locked">
+      <summary>
+        Modules unavailable on {view.me.planName} ({locked.length})
+      </summary>
+      <ul>
+        {locked.map(({ key, label }) => (
+          <li key={key}>{label}</li>
+        ))}
+      </ul>
+    </details>
   );
 
-  if (view?.me.role === "tenant_admin") {
-    const activeTab = current ?? "dashboard";
-    const items = [
-      { key: "dashboard" as const, label: "Dashboard" },
-      ...available,
-    ];
+  if (view) {
+    const admin = view.me.role === "tenant_admin";
+    const items = admin
+      ? [{ key: "dashboard" as const, label: "Dashboard" }, ...available]
+      : available;
+    const activeTab = current ?? (admin ? "dashboard" : null);
     const label =
-      items.find(({ key }) => key === activeTab)?.label ?? "Dashboard";
+      items.find(({ key }) => key === activeTab)?.label ?? "Overview";
     return (
       <AdminLayout
         scope={view.me.tenantName ?? "Workspace"}
-        role="Tenant Admin"
+        role={admin ? "Tenant Admin" : "Tenant User"}
+        dashboard={activeTab === "dashboard"}
+        loadError={loadError}
         email={view.me.email}
         page={label}
         title={
@@ -113,10 +113,10 @@ export function TenantWorkspace({
             ? view.me.planName + " plan · Workspace report"
             : view.me.planName + " plan"
         }
-        navigation={
+        navigation={activeTab && (
           <Tabs
             id="workspace"
-            label="Tenant Admin sections"
+            label="Workspace sections"
             current={activeTab}
             vertical
             select={select}
@@ -138,7 +138,7 @@ export function TenantWorkspace({
               ),
             }))}
           />
-        }
+        )}
         refresh={refresh}
         exit={exit}
         busy={busy}
@@ -149,24 +149,30 @@ export function TenantWorkspace({
             {error}
           </p>
         )}
-        <TabPanel
-          id="workspace"
-          tab="dashboard"
-          active={activeTab === "dashboard"}
-          busy={loading || busy}
-        >
-          {view.report ? (
-            <TenantDashboard report={view.report} planName={view.me.planName} />
-          ) : (
-            <p className="tenant-loading" role="status">
-              Loading workspace report…
-            </p>
-          )}
-        </TabPanel>
-        {activeTab !== "dashboard" ? (
+        {admin && (
+          <TabPanel
+            id="workspace"
+            tab="dashboard"
+            active={activeTab === "dashboard"}
+            busy={loading || busy}
+          >
+            {view.report ? (
+              <TenantDashboard report={view.report} planName={view.me.planName} />
+            ) : loading && (
+              <p className="tenant-loading" role="status">
+                Loading workspace report…
+              </p>
+            )}
+          </TabPanel>
+        )}
+        {activeTab && activeTab !== "dashboard" && (!loadError || !pendingModule) ? (
           <div className="tenant-panels">{modulePanels}</div>
-        ) : (
-          modulePanels
+        ) : modulePanels}
+        {!activeTab && (
+          <section className="tenant-no-access">
+            <h2>No modules available</h2>
+            <p>Ask your Super Admin to review access for this plan.</p>
+          </section>
         )}
         {lockedModules}
       </AdminLayout>
@@ -184,61 +190,9 @@ export function TenantWorkspace({
         </div>
       </header>
       <main className="tenant-main">
-        <div className="tenant-intro">
-          <div>
-            <h1>{view?.me.tenantName ?? "Workspace"}</h1>
-            {view && (
-              <p className="tenant-identity">
-                <strong>{view.me.planName} plan</strong>
-                <span>Tenant User</span>
-                <span>{view.me.email}</span>
-              </p>
-            )}
-          </div>
-          <button
-            className="quiet"
-            onClick={refresh}
-            disabled={busy || loading}
-          >
-            <span aria-hidden="true">↻ </span>
-            {loading ? "Refreshing…" : "Refresh"}
-          </button>
-        </div>
-        {error && (
-          <p className="alert" role="alert">
-            {error}
-          </p>
-        )}
-        {view && (
-          <>
-            {current && available.length > 0 ? (
-              <div className="tenant-panels">
-                <div className="tenant-module-tabs">
-                  <Tabs
-                    id="workspace"
-                    label="Workspace modules"
-                    items={available}
-                    current={current}
-                    select={select}
-                    disabled={busy}
-                  />
-                </div>
-                {modulePanels}
-              </div>
-            ) : (
-              <section className="tenant-no-access">
-                <h2>No modules available</h2>
-                <p>Ask your Super Admin to review access for this plan.</p>
-              </section>
-            )}
-            {lockedModules}
-          </>
-        )}
-        {!view && loading && (
-          <p className="tenant-loading" role="status">
-            Loading workspace…
-          </p>
-        )}
+        <h1>Workspace</h1>
+        {loadError && <LoadFailure error={loadError} retry={refresh} />}
+        {loading && <p className="tenant-loading" role="status">Loading workspace…</p>}
       </main>
     </div>
   );

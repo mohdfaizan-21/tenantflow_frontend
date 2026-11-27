@@ -173,6 +173,44 @@ select {
 .login-form label {
   margin: 1rem 0;
 }
+.password-field {
+  display: grid;
+  gap: 0.4rem;
+}
+.login-form .password-field {
+  margin-block: 1rem;
+}
+.login-form .password-field label {
+  margin: 0;
+}
+.password-input {
+  position: relative;
+}
+.password-input input {
+  width: 100%;
+  min-height: 44px;
+  padding-inline-end: 3.25rem;
+}
+.password-toggle {
+  position: absolute;
+  inset-block: 1px;
+  inset-inline-end: 1px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--forest);
+}
+.password-toggle:hover {
+  background: #eaf3ed;
+}
+.password-toggle:focus-visible {
+  outline-offset: -3px;
+}
+.password-input input::-ms-reveal {
+  display: none;
+}
 .primary,
 .quiet,
 .danger {

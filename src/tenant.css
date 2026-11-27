@@ -15,82 +15,10 @@
   margin-inline: auto;
   padding: clamp(1rem, 4vw, 3rem);
 }
-.tenant-intro {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: clamp(1.15rem, 4vw, 2rem);
-  margin-bottom: 1.2rem;
-  border: 1px solid #dfe7e7;
-  border-radius: 14px;
-  background: white;
-}
-.tenant-intro h1 {
-  overflow-wrap: anywhere;
-  font-size: clamp(1.8rem, 4.5vw, 2.8rem);
-}
-.tenant-identity {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.4rem 0.75rem;
-  margin-top: 0.7rem;
-  color: #536771;
-  font-size: 0.83rem;
-  overflow-wrap: anywhere;
-}
-.tenant-identity strong {
-  background: #e0f2e8;
-  color: #14513f;
-  border-radius: 6px;
-  padding: 0.19rem 0.46rem;
-}
-.tenant-intro .quiet {
-  flex: none;
-}
 .tenant-panels {
   border: 1px solid #dfe7e7;
   border-radius: 12px;
   background: white;
-}
-.tenant-module-tabs {
-  border-bottom: 1px solid #dfe7e7;
-  padding-inline: 0.65rem;
-  background: #f9fbfa;
-  border-radius: 12px 12px 0 0;
-}
-.tenant-module-tabs .account-tabs {
-  display: flex;
-  overflow-x: auto;
-  gap: 0.22rem;
-  padding: 0.35rem 0.15rem 0;
-  scrollbar-width: thin;
-}
-.tenant-module-tabs button {
-  flex: none;
-  min-height: 44px;
-  padding: 0.5rem 0.73rem;
-  border-bottom: 3px solid transparent;
-  border-radius: 6px 6px 0 0;
-  color: #536771;
-  background: transparent;
-  font-size: 0.9rem;
-}
-.tenant-module-tabs button:hover {
-  background: #ecf5f0;
-}
-.tenant-module-tabs [aria-selected="true"] {
-  color: #125841;
-  background: #e5f3eb;
-  border-bottom-color: #136750;
-}
-.tenant-module-tabs button:focus-visible {
-  outline-offset: -3px;
-}
-.tenant-module-tabs [aria-disabled="true"] {
-  opacity: 0.6;
-  cursor: default;
 }
 .tenant-panels section {
   border: 0;
@@ -135,19 +63,36 @@
   outline: 2px solid #4f9b84;
   outline-offset: -2px;
 }
-@media (max-width: 650px) {
-  .tenant-module-tabs .account-tabs {
-    flex-wrap: wrap;
-    padding-bottom: 0.35rem;
-  }
+
+.project-panel {
+  padding: clamp(1rem, 3vw, 1.5rem);
 }
-@media (max-width: 520px) {
-  .tenant-intro {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 0.8rem;
-  }
-  .tenant-module-tabs {
-    padding-inline: 0.35rem;
-  }
+.project-panel .project-create {
+  align-items: end;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid #dfe7e7;
+}
+.project-create label {
+  flex: 1 1 15rem;
+  max-width: 32rem;
+}
+.project-access,
+.project-feedback {
+  color: #425b65;
+  font-size: 0.875rem;
+}
+.project-feedback:not(:empty) {
+  margin-block: 0.75rem;
+  color: #14513f;
+}
+.project-panel .project-empty {
+  padding: 2rem 1rem;
+  text-align: center;
+}
+.project-empty h2 {
+  margin-bottom: 0.35rem;
+}
+.project-panel .row > div:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }

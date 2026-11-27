@@ -14,8 +14,21 @@ export function Projects({
   const [title, setTitle] = useState(""),
     [edit, setEdit] = useState(""),
     [draft, setDraft] = useState(""),
-    [remove, setRemove] = useState("");
+    [remove, setRemove] = useState(""),
+    [pending, setPending] = useState(""),
+    [notice, setNotice] = useState("");
   const write = view.me.role === "tenant_admin";
+  async function save(action: string, path: string, method: string, success: string, body?: unknown) {
+    setPending(action);
+    setNotice("");
+    try {
+      const saved = await change(path, method, body);
+      if (saved) setNotice(success);
+      return saved;
+    } finally {
+      setPending("");
+    }
+  }
   if (!view.me.features.includes("projects"))
     return (
       <section>
@@ -27,17 +40,14 @@ export function Projects({
       </section>
     );
   return (
-    <section>
-      <div className="section-title">
-        <h2>Projects</h2>
-        <span className="count">{write ? "Manage projects" : "Read only"}</span>
-      </div>
+    <section className="project-panel" aria-label="Workspace projects">
+      {!write && <p className="project-access">Read only</p>}
       {write && (
         <form
-          className="inline"
+          className="inline project-create"
           onSubmit={async (e) => {
             e.preventDefault();
-            if (await change("/projects", "POST", { title })) setTitle("");
+            if (await save("create", "/projects", "POST", "Project added.", { title: title.trim() })) setTitle("");
           }}
         >
           <label>
@@ -50,12 +60,16 @@ export function Projects({
             />
           </label>
           <button className="primary" disabled={busy || !title.trim()}>
-            Add project
+            {pending === "create" ? "Adding…" : "Add project"}
           </button>
         </form>
       )}
+      <p className="project-feedback" role="status">{notice}</p>
       {!view.projects.length && (
-        <p className="empty">No projects in this workspace yet.</p>
+        <div className="empty project-empty">
+          <h2>No projects yet</h2>
+          <p>{write ? "Add a project above to get started." : "Projects will appear here when a workspace admin adds them."}</p>
+        </div>
       )}
       {view.projects.map((p) => (
         <div className="row project" key={p.id}>
@@ -65,7 +79,7 @@ export function Projects({
               onSubmit={async (e) => {
                 e.preventDefault();
                 if (
-                  await change("/projects/" + p.id, "PATCH", { title: draft })
+                  await save(p.id, "/projects/" + p.id, "PATCH", "Project renamed.", { title: draft.trim() })
                 )
                   setEdit("");
               }}
@@ -81,7 +95,7 @@ export function Projects({
                 />
               </label>
               <button className="quiet" disabled={busy || !draft.trim()}>
-                Save
+                {pending === p.id ? "Saving…" : "Save"}
               </button>
               <button
                 type="button"
@@ -112,11 +126,11 @@ export function Projects({
                         className="danger"
                         disabled={busy}
                         onClick={async () => {
-                          if (await change("/projects/" + p.id, "DELETE"))
+                          if (await save(p.id, "/projects/" + p.id, "DELETE", "Project deleted."))
                             setRemove("");
                         }}
                       >
-                        Confirm delete
+                        {pending === p.id ? "Deleting…" : "Confirm delete"}
                       </button>
                       <button className="text" onClick={() => setRemove("")}>
                         Cancel
@@ -151,7 +165,7 @@ export function Projects({
         </div>
       ))}
       {(view.offset > 0 || view.more) && (
-        <nav>
+        <nav aria-label="Project pages">
           <button
             className="quiet"
             disabled={busy || view.offset === 0}

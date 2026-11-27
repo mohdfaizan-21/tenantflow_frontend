@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { request, message } from "./api";
 import { Brand, DocsLink } from "./chrome";
+import { PasswordField } from "./PasswordField";
 export function Login({
   onLogin,
   notice,
@@ -62,16 +63,13 @@ export function Login({
               onChange={(e) => setEmail(e.target.value)}
             />
           </label>
-          <label>
-            Password
-            <input
-              type="password"
-              autoComplete="current-password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-          </label>
+          <PasswordField
+            label="Password"
+            autoComplete="current-password"
+            required
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
           {(error || notice) && (
             <p className="alert" role="alert">
               {error || notice}

@@ -22,6 +22,7 @@ export function Console({
 }) {
   const [view, setView] = useState<View | null>(null),
     [error, setError] = useState(""),
+    [loadError, setLoadError] = useState(""),
     [busy, setBusy] = useState(false),
     [loading, setLoading] = useState(true),
     [pendingModule, setPendingModule] = useState<WorkspaceTab | null>(null);
@@ -29,16 +30,18 @@ export function Console({
   const active = useRef(true),
     pending = useRef<AbortController | null>(null),
     mutation = useRef<AbortController | null>(null),
-    page = useRef(0);
+    page = useRef(0),
+    requestedPage = useRef(0);
   const reload = useCallback(
-    async (offset = page.current) => {
+    async (offset = requestedPage.current) => {
+      requestedPage.current = offset;
       pending.current?.abort();
       const controller = new AbortController();
       pending.current = controller;
       const get = <T,>(path: string) =>
         request<T>(path, token, "GET", undefined, controller.signal);
       setLoading(true);
-      setError("");
+      setLoadError("");
       try {
         const me = await get<Identity>("/me");
         const data: View = {
@@ -104,24 +107,22 @@ export function Console({
         if (!controller.signal.aborted) {
           selected.current = data.report ? "dashboard" : data.module;
           page.current = data.offset;
+          requestedPage.current = data.offset;
           setView(data);
+          setPendingModule(null);
         }
       } catch (e) {
         if (controller.signal.aborted) return;
-        setView(null);
         if (e instanceof ApiError && e.status === 401)
           onExit("Your session expired. Please sign in.");
         else if (e instanceof ApiError && e.code === "FEATURE_DISABLED") {
           // A plan change can commit between /me and the list query.
-          setError(
+          setLoadError(
             "Workspace access changed. Refresh to load the current plan.",
           );
-        } else setError(message(e));
+        } else setLoadError(message(e));
       } finally {
-        if (!controller.signal.aborted) {
-          setLoading(false);
-          setPendingModule(null);
-        }
+        if (!controller.signal.aborted) setLoading(false);
       }
     },
     [token, onExit],
@@ -156,17 +157,14 @@ export function Console({
       if (e instanceof ApiError && e.status === 401)
         onExit("Your session expired. Please sign in.");
       else if (e instanceof ApiError && e.status === 403) {
-        setView(null);
         await reload();
+        if (active.current) setError(message(e));
       } else {
         setError(message(e));
       }
       return false;
     } finally {
-      if (active.current) {
-        setBusy(false);
-        setLoading(false);
-      }
+      if (active.current) setBusy(false);
       mutation.current = null;
     }
   }
@@ -178,6 +176,7 @@ export function Console({
         busy={busy}
         loading={loading}
         error={error}
+        loadError={loadError}
         clearError={() => setError("")}
         refresh={() => void reload()}
         exit={() => onExit()}
@@ -188,12 +187,14 @@ export function Console({
     <TenantWorkspace
       view={view}
       error={error}
+      loadError={loadError}
       loading={loading}
       busy={busy}
       pendingModule={pendingModule}
       change={change}
       select={(key) => {
-        if (key === selected.current) return;
+        if (key === selected.current && !loadError) return;
+        setError("");
         selected.current = key;
         setPendingModule(key);
         void reload(0);

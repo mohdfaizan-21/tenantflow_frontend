@@ -4,6 +4,7 @@ import { PlatformDashboard } from "./Dashboards";
 import type { Plan, Tenant } from "./api";
 import type { View, Change } from "./view";
 import { Tabs, TabPanel } from "./Tabs";
+import { PasswordField } from "./PasswordField";
 
 const pages = {
   dashboard: "Dashboard",
@@ -48,6 +49,7 @@ function WorkspaceRow({
   save: (plan: Plan) => Promise<boolean>;
 }) {
   const [draft, setDraft] = useState("");
+  const [saving, setSaving] = useState(false);
   const current = plans.find((plan) => plan.id === tenant.planId);
   const proposed = plans.find((plan) => plan.id === draft);
   const changed = proposed && proposed.id !== tenant.planId;
@@ -85,7 +87,13 @@ function WorkspaceRow({
         className="td-assignment"
         onSubmit={async (event) => {
           event.preventDefault();
-          if (changed && (await save(proposed))) setDraft("");
+          if (!changed || busy) return;
+          setSaving(true);
+          try {
+            if (await save(proposed)) setDraft("");
+          } finally {
+            setSaving(false);
+          }
         }}
       >
         <label className="td-sr-only" htmlFor={"plan-" + tenant.id}>
@@ -104,11 +112,12 @@ function WorkspaceRow({
           ))}
         </select>
         <button className="td-button" disabled={busy || !changed}>
-          Save plan
+          {saving ? "Saving…" : "Save plan"}
         </button>
       </form>
       {changed && (
         <p className="td-impact" aria-live="polite">
+          <strong>{tenant.name} on {proposed.name}</strong>
           {gains.length > 0 && (
             <span>
               <strong>Gains</strong>{" "}
@@ -134,6 +143,7 @@ export function Platform({
   busy,
   loading,
   error,
+  loadError,
   clearError,
   refresh,
   exit,
@@ -143,6 +153,7 @@ export function Platform({
   busy: boolean;
   loading: boolean;
   error: string;
+  loadError: string;
   clearError: () => void;
   refresh: () => void;
   exit: () => void;
@@ -171,7 +182,7 @@ export function Platform({
       .toLowerCase()
       .includes(query.trim().toLowerCase()),
   );
-  const disabled = busy || loading;
+  const disabled = busy || loading || Boolean(loadError);
 
   async function save(
     path: string,
@@ -226,6 +237,8 @@ export function Platform({
   return (
     <AdminLayout
       scope="Platform"
+      dashboard={page === "dashboard"}
+      loadError={loadError}
       role="Super Admin"
       email={me.email}
       page={pages[page]}
@@ -364,7 +377,7 @@ export function Platform({
                               {initials(plan.name)}
                             </span>
                             <strong>{plan.name}</strong>
-                            <small>
+                            <small id={"plan-impact-" + plan.id}>
                               {count} {count === 1 ? "workspace" : "workspaces"}{" "}
                               · {enabled(plan)} of {features.length} enabled
                             </small>
@@ -388,6 +401,7 @@ export function Platform({
                                 className="td-switch"
                                 role="switch"
                                 aria-label={feature.label + " on " + plan.name}
+                                aria-describedby={"plan-impact-" + plan.id}
                                 aria-checked={isOn}
                                 disabled={disabled || !setting}
                                 onClick={() =>
@@ -553,11 +567,19 @@ export function Platform({
             </select></label>
             <label>Tenant Admin email<input type="email" required maxLength={254}
               value={workspace.adminEmail} onChange={(event) => setWorkspace({ ...workspace, adminEmail: event.target.value })} /></label>
-            <label className="td-form-wide">Temporary password<input type="password" required minLength={12} maxLength={256}
-              autoComplete="new-password" value={workspace.adminPassword}
-              onChange={(event) => setWorkspace({ ...workspace, adminPassword: event.target.value })} />
-              <small>Use at least 12 characters. Share it privately with the workspace admin.</small>
-            </label>
+            {workspaceDialogOpen && (
+              <PasswordField
+                label="Temporary password"
+                fieldClassName="td-form-wide"
+                hint="Use at least 12 characters. Share it privately with the workspace admin."
+                required
+                minLength={12}
+                maxLength={256}
+                autoComplete="new-password"
+                value={workspace.adminPassword}
+                onChange={(event) => setWorkspace({ ...workspace, adminPassword: event.target.value })}
+              />
+            )}
           </div>
           {error && <p className="td-error" role="alert">{error}</p>}
           <div className="td-dialog-actions">

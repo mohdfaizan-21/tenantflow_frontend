@@ -21,6 +21,8 @@ export function AdminLayout({
   title,
   description,
   action,
+  dashboard = false,
+  loadError,
   busy,
   loading,
   refresh,
@@ -28,13 +30,15 @@ export function AdminLayout({
   children,
 }: {
   scope: string;
-  role: "Super Admin" | "Tenant Admin";
+  role: "Super Admin" | "Tenant Admin" | "Tenant User";
   email: string;
   navigation: ReactNode;
   page: string;
   title: string;
   description: string;
   action?: ReactNode;
+  dashboard?: boolean;
+  loadError?: string;
   busy: boolean;
   loading: boolean;
   refresh: () => void;
@@ -83,16 +87,26 @@ export function AdminLayout({
             {loading ? "Refreshing…" : "Refresh"}
           </button>
         </div>
-        <div className="td-hero">
-          <div className="td-hero-pattern" aria-hidden="true" />
-          <div className="td-hero-content">
+        <header className={dashboard ? "td-hero" : "td-page-heading"}>
+          {dashboard && <div className="td-hero-pattern" aria-hidden="true" />}
+          <div className="td-heading-content">
             <h1>{title}</h1>
             <p>{description}</p>
           </div>
           {action}
-        </div>
+        </header>
+        {loadError && <LoadFailure error={loadError} retry={refresh} />}
         {children}
       </main>
+    </div>
+  );
+}
+
+export function LoadFailure({ error, retry }: { error: string; retry: () => void }) {
+  return (
+    <div className="td-load-failure">
+      <p role="alert">{error}</p>
+      <button className="quiet" onClick={retry}>Try again</button>
     </div>
   );
 }
